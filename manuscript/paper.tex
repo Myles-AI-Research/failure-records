@@ -1,0 +1,1636 @@
+% AI4Math preprint starter, edition 2.0.
+\documentclass[twoside,11pt]{article}
+\usepackage[preprint]{jmlr2e}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\hypersetup{pdftitle={How Much Failure History Does a New Skill Need?},pdfauthor={}}
+\ShortHeadings{How Much Failure History Does a New Skill Need?}{}
+\firstpageno{1}
+\raggedbottom
+\newcommand{\E}{\mathbb E}
+\newcommand{\cF}{\mathcal F}
+\newcommand{\cA}{\mathcal A}
+\newcommand{\cB}{\mathcal B}
+\newcommand{\sgn}{\operatorname{sign}}
+\newcommand{\one}{\mathbf 1}
+\begin{document}
+\title{How Much Failure History Does a New Skill Need?}
+\author{}
+\maketitle
+\thispagestyle{plain}
+
+\begin{abstract}
+Two actions can have identical historical success rates yet lead to different
+failures. After a new skill makes some failures recoverable, which action
+should an agent take first? We study the shortest message, written before
+the skill is known, that keeps empirical regret within a given tolerance.
+With public row and column totals, we give an exact matching formula for
+a single binary repair and tight worst-case bit bounds for sparse repairs.
+A single extra historical success can change the zero-regret cost for a
+fractional repair from one bit to the full table even with two types.
+We distinguish a reusable guarantee from one fixed query, binary
+from fractional repairs, and public from private randomness. The lower
+bounds encode threshold comparisons in integer tables while keeping the
+margins fixed. In an executable date-parsing task, a 24-bit supplement to
+the margins loses little on average but misses some decisions. If the
+margins can be dropped, an exact difference code takes fewer bytes than
+that approximate archive. The guarantees concern empirical choices under
+a specified rescue rule.
+\end{abstract}
+\begin{keywords}
+one-way communication, decision making, transfer, sketching, failure records
+\end{keywords}
+
+\section{A decision after an upgrade}\label{sec:intro}
+Consider two sources of dates. Each once supplied an ISO date that an
+existing parser read and once supplied a date it could not read. One
+failure used slashes, the other dots. Tomorrow the parser learns to read
+slashes. To choose a source, we need to know which source supplied that
+failure. Swapping the failed strings leaves all success records and all
+format totals intact. It reverses the preferred source, with a cost of
+one half in empirical success probability for choosing incorrectly.
+
+There are three different storage targets. A raw history preserves order
+and individual failures. A contingency table preserves how often each
+action led to each type of failure. A decision rule only needs to produce
+an acceptable first action. The last distinction matters even for four
+types. Suppose each action succeeded twice in eight attempts, and each
+failure type occurred three times across the two actions. There are
+44 tables. For a skill that repairs any one type, 14 messages suffice
+and are necessary at zero regret. For up to two types the answer is 20.
+Storing the table, serving one repair or serving up to two therefore
+costs six, four or five bits, respectively.
+Section~\ref{sec:finite} derives the first decision count and
+Section~\ref{sec:checks} gives two finite checks.
+
+We treat the skill as a supplied description of its rescue probabilities.
+It could come from an operator or a separate learning process. Neither the
+learner that acquires the skill nor an algorithm to discover suitable
+failure types is part of the record.
+
+\paragraph{Contributions.}
+We reduce the binary singleton problem to matching and give tight
+worst-case rates for sparse repairs. Our lower bounds make many
+comparisons possible under the same budget of observations and query
+positions. We also quantify the cost of withholding the column totals.
+
+\section{Model and guarantees}\label{sec:model}
+An action $a$ has $N_a>0$ attempts, $s_a$ successes and $r_a=N_a-s_a$
+failures. Let $F_{aj}$ count its failures of type $j\in[d]$. A skill
+$v\in[0,1]^d$ rescues a type-$j$ failure with probability $v_j$. Past
+successes remain successes, the distribution up to the failure is
+unchanged, and rescue depends only on the observed type.
+The full empirical score and the regret of action $a$ are
+\begin{equation}\label{eq:regret}
+ V_a(v)=\frac{s_a+\sum_j F_{aj}v_j}{N_a},\qquad
+ \mathcal L(F,v,a)=\max_b V_b(v)-V_a(v).
+\end{equation}
+This score averages rescues of the observed records. Population sampling
+error and violations of the assumptions are separate issues.
+No independence assumption on the archive is needed for the communication statements.
+
+There are two actions. Write $x_j=F_{1j}$,
+$y_j=F_{2j}$, $c_j=x_j+y_j$ and $a_j=x_j-y_j$. Both sides know the
+success records, exposures, failure totals, ordered type dictionary,
+column counts $c$, budget $k$ and tolerance $\varepsilon\ge0$.
+The counts may include zeros. An offline encoder sees all failures.
+It commits to one of at most $2^B$ messages before seeing $v$. A
+decoder sees the message, public data and $v$. Neither working space
+nor access time is charged to $B$. Every table with those margins can
+occur with the same successes, by filling the failure slots accordingly.
+
+We consider \emph{binary} skills $v=\one_S$ and \emph{fractional} skills
+$v\in[0,1]^d$, each with at most $k$ nonzero coordinates.
+A decision passes when $\mathcal L\le\varepsilon$. A gap of exactly
+$\varepsilon$ leaves both choices available. A deterministic record
+must pass for all tables and skills. Randomized protocols must satisfy,
+for every table, one of
+\begin{align*}
+ \text{simultaneous (all)} &\quad
+  \Pr[\text{pass for every allowed } v]\ge 2/3,\\
+ \text{pointwise (one)} &\quad
+  \text{for each fixed }v,\quad\Pr[\text{pass for }v]\ge 2/3.
+\end{align*}
+For simultaneous success, one draw specifies the whole response rule.
+For pointwise success the query can depend on the table but is fixed
+independently of the random tapes. Public randomness is available to
+both parties at no message cost. Private randomness is independent at
+the two ends. We assume measurable events. A private simultaneous
+protocol can be made deterministic at the same cost. For each table
+choose a message with conditional simultaneous success probability
+greater than $1/2$. For each message and query take the majority answer
+over decoder coins. Those coins, conditional on a fixed message, convey
+no information about the table. Thus every forced answer survives.
+
+\subsection{The rate table}
+For the worst-case rates take equal $N_a=N$ and $r_a=r$. Set
+\[
+ G(v)=N(V_1-V_2)=\sum_j a_jv_j,\qquad \delta=N\varepsilon .
+\]
+Only $|G|>\delta$ forces its sign. If $r=0$, $d\le1$, $k=0$ or
+$\delta\ge r$, zero bits suffice. Otherwise let $d\ge2$, $1\le k\le d$ and
+\begin{gather*}
+ \alpha=\delta/r,\qquad \eta=1-\alpha,\qquad R=1/\alpha,\qquad
+ m=\min(k,r),\\
+ T_{\rm all}=\min(r,kR),\qquad T_{\rm one}=\min(r,\sqrt{k}R,R^2).
+\end{gather*}
+Use $R=\infty$ when $\alpha=0$, and base-two logarithms throughout.
+Define
+\[
+ A=\begin{cases}
+ k\log(ed/k)&\text{binary},\\
+ \infty&\text{fractional},
+ \end{cases}
+ \qquad D(T)=d\min\{\log(1+T/d),A\}.
+\]
+
+\begin{theorem}\label{thm:rates}
+Maximize the optimal fixed-length bit cost over public $c$ of total $2r$.
+For $k=1$ the answer in every model is $\Theta(\min(d,r,R))$.
+For $d=2$ it is exactly one bit. For $d\ge3$ and $k\ge2$ the answer
+is given up to absolute constant factors by Table~\ref{tab:rates}.
+\end{theorem}
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}lll@{}}
+\toprule
+Guarantee & $\eta\ge1/128$ & $0<\eta<1/128$\\
+\midrule
+Deterministic or private, all & $D(T_{\rm all})$ & $1+\eta^2m+\log(1+\eta m)$\\
+Public, all & $D(T_{\rm all})$ & $1+\eta^2m$\\
+Private, one & $D(T_{\rm one})+\log(1+m)$ & $1+\log(1+\eta m)$\\
+Public, one & $D(T_{\rm one})$ & $1$\\
+\bottomrule
+\end{tabular}
+\caption{Additional bits given the margins, up to constants. The cutoff
+$1/128$ is convenient for the proof. In the right column only
+near-complete separation of the rows can force a choice.}\label{tab:rates}
+\end{table}
+
+For $d=k=r$ and fixed $\alpha=1/128$, simultaneous recovery takes order
+$d$ bits and one public query takes order one. With $k=2$, $r=2^d$
+and zero tolerance, binary skills take order $d\log d$ bits, fractional
+skills order $d^2$. A single fractional probability can set a comparison
+threshold with arbitrarily fine precision. Finally, when $\eta=m^{-1/2}$
+and $m$ grows, a public random record can serve all queries with constant
+probability using a constant number of bits, while a deterministic one
+requires order $\log m$. The maximum over $c$ is essential. If all
+failures land in a single known type, both rows are determined.
+
+\paragraph{Proof plan.}
+The case $d=2$ follows from $G=a_1(v_1-v_2)$. For every nontrivial
+parameter choice, two pure columns of mass $r$ with opposite orientations
+force opposite answers to the same singleton query, giving one bit even
+with public coins. Sections~\ref{sec:upper}--\ref{sec:large} prove the
+remaining bounds. We first describe finite exact solutions and the
+connections to earlier results.
+
+\section{What prior results supply}\label{sec:work}
+Equation~\eqref{eq:regret} is the one-step, one-hot case of successor
+features \citep[Eq.~3]{sf}. A longer fixed prefix can also end in these
+types. A new skill that changes earlier transitions need not admit this
+reduction. Policy sufficiency across rewards \citep{rakelly} and value
+equivalence \citep{grimm} distinguish control from prediction.
+\citet[Section~4 and Lemma~4.2]{jin} use later reward vectors to identify
+a separated family of transition distributions from near-optimal actions.
+Their exploration cost counts trajectories. Here a table has already
+been observed, and the encoder optimizes retained bits. A separation
+must survive public margins, sparse queries and integer counts.
+
+The one-way relation cover of \citet[Section~4.1]{kkn} gives the general
+finite formulation below. The uniform tight-layer case of the singleton
+problem is also a cover-free family calculation
+\citep[Corollary~2]{coverfree}. Our reduction to vertices and edges uses
+the two unequal row budgets before applying bipartite matching.
+
+For binary queries the possible responses are halfspaces on a Hamming
+ball. Counting these gives the cap $dA$ \citep[Section~3]{long}.
+For $k\ge2$ and unrestricted weights, the complementary order follows already by
+applying \citet[Corollary~6.4]{baldi} to unit vectors on one block and
+the radius-$(k-1)$ ball on another, truncating the radius at the block
+size. The constant sum one on the first block absorbs any affine offset.
+Threshold comparisons and the cap itself are old ingredients.
+Positioning several scales in one message also has a precedent in the
+augmented indexing and Gap Hamming arguments of \citet[Section~3]{knw}.
+\citet{abf} study approximate inner products on dual norm balls, including
+sampling for the $\ell_1$ ball. Our task asks for a sign outside a margin.
+We account for both the number of columns and the observations used to
+turn each comparison into a legal skill on a common finite table family.
+
+At the high-tolerance end, \citet[proof of Theorem~1.4]{alon} studies
+a cube graph connecting nearly opposite points and uses a short block
+of Hadamard measurements. The quadratic term in the public simultaneous
+lower bound also follows from one-sided Gap Hamming
+\citep[Theorem~3]{kk}. To test equality against distant strings,
+the sender adds a flag indicating whether all binary queries passed
+on its string. With public tapes, accept equality only when both flags
+pass and the strings yield the same message. Distant strings conflict
+in the construction of Section~\ref{sec:large}, so they never pass.
+We include a short concentration proof. The sign-rank bound of \citet[Theorem~3]{frick}
+supplies our logarithmic lower bound directly after embedding.
+We use the known masses of the largest columns to extend the small-block
+idea to arbitrary margins and to control both the cost of choosing a
+probe and the cost of orienting its groups.
+
+\section{Finite optimal records}\label{sec:finite}
+Call two tables conflicting if a common query forces opposite choices.
+The fewest deterministic messages equal the chromatic number of this
+conflict graph. Necessity follows because such a pair cannot share a
+message. Conversely, for each color and query, at most one action is
+forced, so one can decode consistently. This is the binary-output case
+of a relation cover. With three actions, acceptable sets $\{1,2\}$,
+$\{2,3\}$ and $\{1,3\}$ illustrate why pairwise compatibility alone
+does not suffice in general.
+
+Exact reconstruction requires as many messages as there are tables,
+namely $[z^{r_1}]\prod_j(1+z+\cdots+z^{c_j})$. Given $c$, the
+difference vector has the same cost since $2x_j=c_j+a_j$.
+When $c_j=1$ for every $j$, $d=2r$ and $\delta<1$, every singleton
+answer identifies the owner of a column. Thus even decisions alone can
+require the full $\binom{2r}{r}$ messages.
+
+\subsection{An exact formula for one binary repair}
+Allow arbitrary $N_1,N_2,s_1,s_2$ again. The empty query is public.
+After clearing denominators in~\eqref{eq:regret}, repair of type $j$
+forces action 1 exactly when $x_j\ge p_j$, and action 2 exactly when
+$y_j\ge n_j$, where
+\[
+ p_j=1+\left\lfloor\frac{\varepsilon N_1N_2+N_1(s_2+c_j)-N_2s_1}
+                              {N_1+N_2}\right\rfloor,\quad
+ n_j=1+\left\lfloor\frac{\varepsilon N_1N_2+N_2(s_1+c_j)-N_1s_2}
+                              {N_1+N_2}\right\rfloor.
+\]
+Keep only the coordinates $U$ where both outcomes can be forced on
+some tables, that is, $p_j\le\min(c_j,r_1)$ and
+$n_j\le\min(c_j,r_2)$. The rest have a common legal default.
+On $U$, both thresholds are positive and $p_j+n_j>c_j$.
+Write $p(P)=\sum_{j\in P}p_j$ and likewise for $n$.
+
+For each $H\subseteq U$ test $p(H)\le r_1$ and
+$n(U\setminus H)\le r_2$. Put $H$ in $\cF$ if both hold, in $\cA$ if
+only the first holds and in $\cB$ if only the second holds. Join
+$P\in\cA$ to $Q\in\cB$ in a bipartite graph $J$ whenever
+$Q=P\cup\{j\}$ for some $j\notin P$.
+
+\begin{theorem}\label{thm:matching}
+For binary $k=1$ the minimum number of deterministic messages at these
+fixed margins is $|\cF|+\nu(J)$, where $\nu$ denotes maximum matching
+size. The same holds for fractional $k=1$ when
+$|s_1/N_1-s_2/N_2|\le\varepsilon$.
+\end{theorem}
+\begin{proof}
+For disjoint $P,D\subseteq U$ ask to force action 1 on $P$ and action 2
+on $D$. Other positions are unrestricted. This is feasible exactly when
+$p(P)\le r_1$ and $n(D)\le r_2$. Indeed the first row has integer
+intervals with lower bounds $p_j$ on $P$ and zero elsewhere, and upper
+bounds $c_j-n_j$ on $D$ and $c_j$ elsewhere, including the discarded
+coordinates. Its possible totals fill the interval
+$[p(P),r_1+r_2-n(D)]$, by adding one unit at a time.
+
+Extend a feasible prescription until maximal. The two unused budgets sum
+to at least the total mass of $L=U\setminus(P\cup D)$. If $|L|\ge2$,
+one budget is at least the smallest column total in $L$. Either
+threshold in that column is at most this total, contradicting maximality.
+Thus at most one position remains.
+
+A message specifies exactly the set $H$ of active coordinates answered
+by action 1. Each full feasible prescription forces its own $H\in\cF$.
+A maximal prescription with one free position $j$ permits just the
+endpoints $P,P\cup\{j\}$ of an edge of $J$, and every such edge arises
+this way. Hence we need the full labels and a vertex cover of $J$.
+Together these suffice since the forced labels of any table extend to a
+maximal prescription. The minimum cover has size $\nu(J)$ by K\H{o}nig's
+theorem. Fix a maximum matching. From unmatched left vertices follow unmatched edges
+to the right and matched edges back. No unmatched right vertex is reached.
+Unreached left and reached right vertices cover every edge with exactly
+one vertex per matching edge. Finally, the fractional gap is a
+convex combination of the empty and binary singleton gaps. When the
+former lies in the tolerance band, any acceptable binary response is
+still acceptable.
+\end{proof}
+
+The graph may be exponential. Return to $N_1=N_2=N$ and $r_1=r_2=r$.
+For a common $c_j=C$ and $r=dC/2$,
+assume $d\ge2$ and $\delta<C$. Put
+$h=\lfloor r/(\lfloor(C+\delta)/2\rfloor+1)\rfloor$.
+Both sides can force at most $h$ labels each. If $2h\ge d$, only
+$\sum_{i=d-h}^h\binom di$ full labels are needed. Otherwise
+$h=\lfloor d/2\rfloor$ and the two middle layers form a regular bipartite
+graph with matching size $\binom dh$. This last value also follows
+from \citet{coverfree}. At $d=4,C=3$ the counts are 14 at $\delta=0$
+and 6 at $\delta=1$. Unequal columns can require both terms of
+Theorem~\ref{thm:matching}. For $c=(1,1,2)$, $r=2$ and $\delta=0$,
+there are two full labels and two disjoint edges.
+
+\subsection{Fractional tests and unequal baselines}
+For arbitrary exposures and support bound, the conflict graph for all
+fractional skills is already obtained with at most one coordinate
+strictly between zero and one. Indeed let $g,g'$ be the two tables'
+affine value gaps. For each allowed support $S$, work on the closed
+cube with all coordinates outside $S$ set to zero. Maximize
+$\min(g,-g')$ on either side of $g+g'=0$. On each side the objective
+is affine. A vertex of the clipped cube has at most one free coordinate,
+since there is at most one additional constraint. Swap the tables for
+the other orientation. Thus vertices and intersections of edges with
+this hyperplane suffice. If both gaps sum to zero throughout an edge,
+its endpoints suffice. This gives a finite solver with rational inputs.
+It also preserves the optimal public simultaneous cost. Fix one witness
+per conflicting pair. For each tape and message the tables answered
+correctly at all these finitely many tests are independent in the graph,
+so we can extend the rule to all skills. Pointwise success alone does
+not give that common good set.
+
+With $d=2$ sort the feasible tables by $x_1$. Each query gap is affine
+in this index, so conflict at two indices persists on extending the
+interval in either direction. Greedily take the longest compatible
+prefix and repeat. The first indices of the resulting segments conflict
+pairwise. This proves optimality by a clique of the same
+size $H$. Public simultaneous success needs exactly $\lceil2H/3\rceil$
+messages. For fixed tapes each message covers at most one clique
+member, and sampling that many colors uniformly without replacement
+suffices. Even the pointwise public cost is $\Theta(\log H)$ for $H>1$.
+Take the first $2^{\lfloor\log H\rfloor}$ clique members in order.
+A separating query for two consecutive members tests the corresponding
+cut across that list. Conditioning on earlier bits of a uniform index
+gives a test for each next bit. The entropy argument in
+Section~\ref{sec:lower} applies.
+
+At zero tolerance and $k=1$ there is a simple exact fractional answer
+for unequal baselines. Relabel so $g=s_1/N_1-s_2/N_2>0$ and put
+$D_j=y_j/N_2-x_j/N_1$. Count the distinct feasible vectors
+$(\max(g,D_j))_{j=1}^d$. This is the minimum number of deterministic
+messages. At strength $u$ use the sign of $g-u\max(g,D_j)$, choosing
+action 1 at equality. Clipping can only introduce a tie where action 1
+is valid. If two clipped entries differ, a strength strictly between
+$g$ divided by the larger entry and $g$ divided by the smaller forces
+opposite actions.
+
+The baseline condition in Theorem~\ref{thm:matching} matters.
+For integer $r\ge1$, take $N_1=N_2=r+1$, $s_1=1,s_2=0$ and
+$c=(r+1,r)$. The feasible rows are
+\[
+ x=(i,r-i),\qquad y=(r+1-i,i),\qquad 0\le i\le r.
+\]
+Now use count units and let $D=y-x$. A singleton on $j$ of strength $u$ gives gap
+$(1-uD_j)/(r+1)$. For
+$\varepsilon<1/(r(r+1))$ there are two binary messages.
+If $D_1>0$ answer actions 2 and 1 respectively on the two singletons,
+otherwise answer 1 and 2. The two extreme tables conflict. Fractional
+skills need $r+1$ deterministic messages. For consecutive indices
+$i,i+1$ write $D_1=r+1-2i$ at the smaller index. If $D_1\ge2$ use
+strength $1/(D_1-1)$ on the first type. Otherwise use $1/(2-D_1)$
+on the second. The denominators are in $[1,r]$, and the gaps have
+opposite signs and magnitude at least $1/(r(r+1))$. All tables thus
+conflict pairwise. One extra historical success can make an arbitrarily
+large difference in cost.
+
+\section{Upper bounds away from the endpoint}\label{sec:upper}
+Return to equal exposures and failure totals. For $k=1$, store just
+the signs at $c_j>\delta$. There are at most $\min(d,2r,2R)$ such
+positions and only their signs can be forced. We now take $k\ge2$.
+
+\subsection{One deterministic record}
+Choose a positive integer width $q$ and send all $\lfloor x_j/q\rfloor$
+in mixed radix. There are at most
+\[
+ \prod_j(1+\lfloor c_j/q\rfloor)\le(1+2r/(qd))^d
+\]
+messages by the arithmetic-geometric mean inequality. Given a digit,
+the first count lies in an interval of width at most $q-1$. The decoder
+estimates $a_j=2x_j-c_j$ at the interval midpoint. Choosing the sign of
+the resulting score gives regret at most $k(q-1)/N$, since a mistaken
+sign costs at most the absolute estimation error divided by $N$.
+Taking $q=1+\lfloor\delta/k\rfloor$ gives the logarithmic term of
+$D(T_{\rm all})$.
+
+In practice we can tighten each interval using the public row total.
+For a binary query $S$ and boxes $l_j\le x_j\le u_j$, the exact
+endpoints of $x(S)$ are
+\[
+ \max\{l(S),r-u(S^c)\},\qquad \min\{u(S),r-l(S^c)\}.
+\]
+Each value between them is attainable by interval filling. For general
+$v$, start at $l$ and distribute the remaining units in increasing or
+decreasing order of $v_j$ to obtain the extrema, by an exchange argument.
+Use the sign of the midpoint of the resulting gap interval. This
+guarantees at most half its width in count units. In particular with
+nonuniform widths $q_j$, the binary count loss is bounded by the smaller
+of $\sum_{j\in S}(q_j-1)$ and $\sum_{j\notin S}(q_j-1)$.
+
+\paragraph{The cap for binary skills.}
+There are $M=\sum_{i=1}^k\binom di\le(ed/k)^k$ nonempty queries.
+To see the bound, multiply by $(k/d)^k$ and use the binomial expansion.
+Break ties in favor of action 1. Then the signs $\sigma_S$ are realized
+strictly by $w_j=(d+1)a_j+1$. Every inequality
+$\sigma_S\sum_{j\in S}w_j\ge1$ holds. If the tight normals span less
+than $d$ dimensions, move along a nonzero common null direction.
+Singletons ensure a finite endpoint in at least one direction. At that
+endpoint a new independent constraint is tight. Iteration gives $d$
+independent equalities, which determine a feasible vector. Send their
+indices and signs, using at most $2^d\binom Md$ messages. The decoder
+solves this linear system and uses the signs. This explicit counting
+argument gives $O(dA)$ bits, also for zero tolerance. The search can be
+expensive. For either form of guarantee one may use the cheaper public
+bound among the applicable constructions.
+
+\subsection{One fixed query}
+At zero tolerance use exact counts. For $\alpha>0$ put
+$W=2r$ and $l=\lceil\min(\sqrt{8k}R,8R^2)\rceil$. If $l\ge r$ use
+the exact code. Otherwise declare $j$ heavy if $lc_j\ge W$,
+and declare all positions heavy when $d\le l$. Let $H,L$ denote heavy
+and light indices, and $W_L=c(L)$.
+
+For $j\in H$, round $l x_j/W$ independently to a neighboring integer
+$Z_j$ with the same mean, using radix $1+\lceil l c_j/W\rceil$.
+If $W_L>0$, draw $l$ independent public indices $J_i$ on $L$ with
+weights $c_j/W_L$. For each transmit a fresh sign $B_i$, positive with
+probability $x_{J_i}/c_{J_i}$. Use the sign of the unbiased estimate
+\begin{equation}\label{eq:estimate}
+ \widehat G=\sum_{j\in H}(2WZ_j/l-c_j)v_j+
+          \frac{W_L}{l}\sum_{i=1}^l B_i v_{J_i},
+\end{equation}
+omitting the second term for zero light mass.
+If $h_H,h_L$ queried coordinates lie on the two sides, the heavy
+variance is at most $h_HW^2/l^2$, since every rounding has variance
+at most $1/4$. The light variance is at most
+\[
+ \frac{W_L}{l}\sum_{j\in L} c_j v_j^2
+ \le \min\{W_L^2/l,h_L W_L W/l^2\}.
+\]
+As $|H|\le l(W-W_L)/W$ even in the all-heavy case, the total variance
+is bounded by $W^2\min(k/l^2,1/l)\le\delta^2/2$. For a forced query a
+mistake requires a one-sided deviation greater than $\delta$. The
+probability is at most $1/3$ by the bound
+$\Pr(X\ge t)\le\sigma^2/(\sigma^2+t^2)$ for centered $X$ of variance
+$\sigma^2$ and $t>0$, obtained by applying Markov's inequality to
+$(X+\sigma^2/t)^2$.
+
+The product of the heavy radices is at most $(2+l/d)^d$ if $d\le l$.
+Otherwise pad with factors of two to $l$ factors and bound the product
+by $3^l$. The extra $l$ signs only arise in this latter case.
+Together with the exact fallback and the binary cap this proves the
+public pointwise upper bound.
+
+\paragraph{Private coins.}
+Instead use $l=\lceil\min(8\sqrt k R,64R^2)\rceil$, with the same
+fallback. Drop light positions of mass at most $\delta/(2k)$, causing
+bias at most $\delta/2$. Recompute $W_L$ on the remaining $n$ light
+positions. If $n>0$, take the smallest power $P=2^b\ge2n$. In public
+order assign $u_j=\lceil P c_j/(2W_L)\rceil$ slots to each such
+position. These fit since their sum is at most $P/2+n$. Sample $l$
+pairwise independent uniform slots. Use zero for a blank slot and for
+a slot in $j$ use a fresh sign with the previous law times
+$(P c_j/u_j)v_j$. Send a dummy sign for a blank. The mean of these
+samples is unbiased for the retained light sum. Their second moments
+are at most $2W_L\sum_{j\in L}c_jv_j^2$, so the variance of the full
+estimate is at most $2W^2\min(k/l^2,1/l)\le\delta^2/8$.
+The same one-sided argument with $\delta/2$ applies.
+
+Generate the slot numbers by applying a random binary Toeplitz matrix
+of size $b\times e'$, where $e'=\lceil\log l\rceil$, and adding an
+independent uniform $b$-bit offset, to distinct binary input strings.
+All operations here are modulo two. For a nonzero difference of two
+inputs with first nonzero position $j_0$, output row $i$ uses the fresh
+diagonal bit indexed by $i-j_0$ plus bits of smaller index. Thus the
+output difference is uniform. The offset gives pairwise independence.
+Sending the $e'+2b-1$ bits suffices. As $n\le\min(d,2r,4kR)$, the extra
+cost is $O(\log(1+m)+\log l+\log R)$. When needed, $d>l$ and the latter
+two terms are absorbed by $O(l)$. The binary certificate remains an
+alternative if its cap is smaller.
+
+\section{Lower bounds from legal tables}\label{sec:lower}
+We first prove the main lower bound for $\alpha\le1/128$. All logarithms
+of message counts are rounded up for storage. We work with entropy in
+bits and write $H_2$ for binary entropy.
+
+\paragraph{Singletons.}
+Use $u=\min(\lfloor d/2\rfloor,\lfloor r/(\lfloor\delta\rfloor+1)\rfloor)$
+pairs of columns. Each pair consists of two pure columns of mass
+$\lfloor\delta\rfloor+1$ assigned to opposite rows in either order.
+Add the same leftover count to each row of the first column. The
+margins are fixed, and one singleton query reads each orientation bit.
+For independent fair orientations, conditioning on message and random
+tapes leaves at most $H_2(1/3)$ bits of entropy per orientation, since
+the prediction and its error bit determine the answer. The message must
+therefore contain at least $u(1-H_2(1/3))$ bits. This proves the asserted
+order for $k=1$ throughout $0\le\alpha<1$.
+
+\subsection{Many comparisons under a common budget}
+Take $k\ge2$. Use $T=T_{\rm all}$ or $T_{\rm one}$ according to the
+desired guarantee, and put $D_0=\min(d,T)$. Suppose $D_0\ge4096$.
+Define
+\[
+ m_0=\lfloor D_0/4096\rfloor,\quad t=\min(m_0,\lfloor k/2\rfloor),
+ \quad M=t\lfloor m_0/t\rfloor,\quad b=1+M/t.
+\]
+Use $M$ variables in groups of $t$. Put
+\[
+ L=1+\left\lfloor\frac{\min\{\log(T/D_0),\,t\log b\}}{20}\right\rfloor,
+ \qquad P=\frac{32^L-1}{31}.
+\]
+For fractional queries omit $t\log b$ from the minimum. Use the
+positive integer scale
+\[
+ H=\begin{cases}
+ \max(1,\lceil3\delta/t\rceil)&\text{simultaneous},\\
+ \max(1,\lceil8\delta/\sqrt t\rceil)&\text{pointwise}.
+ \end{cases}
+\]
+For independent signs $X_{i\ell}$ with $1\le i\le M$, $0\le\ell<L$,
+write $z_i=\sum_\ell32^\ell X_{i\ell}$. Variable $i$ gets two columns,
+indexed by $y=\pm1$, with entries
+\begin{equation}\label{eq:pair}
+ (F_{1,(i,y)},F_{2,(i,y)})=H(P+yz_i,P-yz_i).
+\end{equation}
+Each column totals $2HP$ and both rows spend $2HP$ per pair.
+Selecting one such column adds $2Hy z_i$ to the gap.
+
+\paragraph{Canceling higher digits.}
+For any selection of at most $t$ variables and one sign per selected
+variable, the already specified higher digits contribute $2HU$ for
+some integer $|U|\le tP$. Add columns independent of the data so that
+this contribution can be canceled by the query. If $L=1$ no additional
+columns are needed. With fractional skills one pair of opposite pure
+columns of mass $2HtP$ suffices, using weight $|U|/(tP)$ on the
+appropriate column.
+
+For binary skills and $L\ge2$, we have $P\le(32/31)b^{t/4}$ and
+$tP<b^t$. Indeed $t\le2^{2t/3}$ for integer $t\ge1$ and $t\log b\ge20$.
+For each $j=0,\ldots,t-1$ use a pair of opposite pure columns of mass
+$2Ha b^j$ for every integer
+$1\le a\le\min(b-1,\lfloor tP/b^j\rfloor)$.
+The digits of $|U|$ in base $b$ specify at most $t$ such columns to
+add $-2HU$ to the gap. There are at most $t(b-1)=M$ pairs. If $J$ is
+the highest used position, the sum of $ab^j$ over lower positions is
+at most $b b^J/2$. The last contributes at most $btP/2$. Thus a row
+spends at most $2HbtP\le4HMP$ on these columns. The fractional version
+also fits. Total support is at most $2t\le k$, the column count is at
+most $4M\le d$ and the row cost is at most $6HMP$.
+
+\paragraph{Checking the two budgets together.}
+Put $z=T/D_0$. Then $P\le(32/31)z^{1/4}$ and
+$M/r\le 1/(4096z)$. If $t=m_0$, then $M=t$.
+In the simultaneous case $\delta M/(rt)=1/R$ and $z\le R$ because
+$k\le d$. In the pointwise case $\delta M/(r\sqrt t)=\sqrt M/R
+\le1/(64\sqrt z)$ because $T\le R^2$. Otherwise $t=\lfloor k/2\rfloor
+\ge k/3$. The respective ratios are at most $3/(4096z)$ and
+$\sqrt3/(4096z)$, by $T\le kR$ and $T\le\sqrt kR$ in their
+respective cases. Using $\lceil u\rceil\le1+u$ gives
+\[
+ \frac{6HMP}{r}\le\frac{192}{31}
+ \max\left\{\frac1{4096}+\frac3{128^{3/4}},\frac{10}{4096},
+ \frac1{4096}+\frac8{64},\frac{1+8\sqrt3}{4096}\right\}<1 .
+\]
+Add the common shortfall to both rows in the first column and pad the
+dictionary with empty types. This preserves all gaps. No margin reveals
+a digit of $X$.
+
+We have $D_0/16384\le M\le D_0/4096$. If $D_0=T$, then $ML=\Omega(T)$.
+Otherwise $D_0=d$, $t\ge k/8192$ and
+$b\ge\max(2,d/(8192k))$. Hence $t\log b=\Omega(k\log(ed/k))$.
+In either case $ML=\Omega(D(T))$, including when the binary cap is
+omitted.
+
+\subsection{Simultaneous decoding}
+Fix random tapes that succeed simultaneously on at least $2/3$ of all
+$2^{ML}$ arrays. Order blocks of $t$ signs by decreasing digit position
+and then by group. Among good arrays with one message and one prefix,
+two possibilities for the current block cannot differ in at least $t/4$
+positions. Otherwise query just those positions, using the orientation
+of the first block, and cancel the higher digits. The same correction
+works for both arrays. The lower digits have absolute sum below
+$32^\ell/31$ per coordinate, so the gaps have opposite signs with
+magnitudes at least
+\[
+ 2H(t/4)32^\ell(1-1/31)>\delta .
+\]
+The strict inequality holds also for $\delta=0$.
+
+Every such set of possible blocks lies in a ball around one member.
+It has size at most $2^{tH_2(1/4)}$, by assigning independent Bernoulli
+$1/4$ weights to the flipped positions. Multiplying over $ML/t$ blocks
+and all messages gives
+$B\ge ML(1-H_2(1/4))+\log(2/3)$. The one-bit test absorbs the additive
+constant. This argument bounds only inputs requiring incompatible
+actions. It never assumes a table reconstruction guarantee.
+
+\subsection{A single fixed query}
+Choose a uniformly random array. Let $C$ denote the blocks preceding
+the current block $X=(X_i)_{i=1}^t$. Let $U_0$ denote all protocol
+tapes, independent of the array, and $M_*$ the message. For the current
+group choose independent fair signs $Y_i$, also independent of the
+protocol. Query all $t$ positions with these orientations and cancel
+the higher digits using $(C,Y)$. For each fixed array and $Y$ this
+query is fixed before the protocol coins are drawn. The resulting gap
+equals
+\[
+ 2H32^\ell(Z+W'),\qquad
+ Z=\sum_i X_iY_i,\quad W'=\sum_i b_iY_i,\quad |b_i|\le1/31,
+\]
+where $b_i$ contains lower digits. Write $g\in\{-1,1\}$ for the answer.
+Whenever $|Z|>\sqrt t/16+|W'|$, the sign of $Z$ is forced because
+$\delta/(2H32^\ell)\le\sqrt t/16$. Thus $\E_{U_0}[gZ]\ge |Z|/3$
+there. Elsewhere even $-|Z|$ suffices for
+\[
+ \E_{U_0}[gZ]\ge |Z|/3-(4/3)(\sqrt t/16+|W'|).
+\]
+For fixed data, independence gives $\E_Y Z^2=t$,
+$\E_Y Z^4=3t^2-2t$ and $\E_Y(W')^2\le t/31^2$.
+H\"older's inequality gives $\E_Y|Z|\ge\sqrt{t/3}$, using
+$\E Z^2\le(\E|Z|)^{2/3}(\E Z^4)^{1/3}$. Consequently
+\begin{equation}\label{eq:corr}
+ \E[gZ]\ge\sqrt t\big[(3\sqrt3)^{-1}-(4/3)(1/16+1/31)\big]
+ >\sqrt t/16.
+\end{equation}
+
+Let $\mu=\E[X\mid M_*,C,U_0]$. Given these variables and $Y$, the
+decoder's output is determined. Independence of $Y$ and Cauchy--Schwarz
+give
+\[
+ \E[gZ]=\E[g\langle\mu,Y\rangle]
+ \le\sqrt{\E\langle\mu,Y\rangle^2}=\sqrt{\E\|\mu\|_2^2}.
+\]
+Before observing $M_*$ the current block is conditionally uniform.
+By conditional entropy subadditivity and
+$1-H_2((1+x)/2)\ge x^2/(2\ln 2)$, obtained by two derivatives,
+\[
+ I(X;M_*\mid C,U_0)\ge\frac{\E\|\mu\|_2^2}{2\ln 2}
+ \ge\frac{t}{512\ln 2}.
+\]
+The chain rule over all blocks therefore gives $B\ge ML/(512\ln 2)$.
+Only finitely many tables and queries were used, so even unrestricted
+random tapes may be identified by their induced maps on finite sets.
+
+\paragraph{Small parameters.}
+If $D_0<4096$ and $T\le d$, the desired bound is constant. When
+$d<4096$ the binary cap is also bounded. For fractional skills and
+$3\le d<4096$, put $H=\lfloor\delta\rfloor+1$ and
+$J=\lfloor r/(3H)\rfloor$. Use three columns with rows
+\[
+ H(J+i,0,2J-i),\qquad H(J-i,2J,i),\qquad 0\le i\le J.
+\]
+The column totals are constant. Add any shortfall equally as before.
+For $1\le j\le J$ the query $(1,(j-1/2)/J,0)$ gives gap
+$2H(i-j+1/2)$, so it identifies whether $i\ge j$.
+Choose $i$ to be a uniform string of $\lfloor\log(J+1)\rfloor$ bits.
+Each next bit can be queried given the higher bits. Applying the
+singleton entropy argument conditionally and summing gives
+$\Omega(\log(J+1))$ bits when $J\ge1$. This and one bit suffice since
+$J+1\ge\min(r,R)/6$ and $T\le d\min(r,R)$.
+
+\section{Near complete separation}\label{sec:large}
+Write $h=\eta r$. A forced choice requires $|G|>r-h$. The next
+lower bounds hold for all $0<\eta\le1$ and supply the private-coin
+term in Table~\ref{tab:rates}.
+
+\subsection{Two obstructions from a weighted cube}
+Use $u=\min(\lfloor d/2\rfloor,k,r)\ge m/3$ pairs of pure columns,
+with weights $w_i$ equal to $\lfloor r/u\rfloor$ or $\lceil r/u\rceil$
+and summing to $r$. In each pair one column belongs to each row.
+If $x_i\in\{-1,1\}$ encodes its orientation and the query uses
+orientation $y_i$ in every pair, the gap is
+\[
+ \sum_i w_i x_i y_i=r-2\sum_{i:x_i\ne y_i}w_i .
+\]
+In this subsection $x,y$ refer to signs. All these tables have identical
+public totals.
+
+\paragraph{A diameter obstruction.}
+If two orientations agree on at most $\eta u/4$ coordinates, query only
+the differences oriented towards the first. The gaps are opposite with
+magnitudes at least $r-(\eta u/4)(2r/u)>\delta$. In any nonempty
+set $C$ of simultaneously good orientations sharing a message and fixed
+random tapes, $C$ and $-C$ therefore have Hamming distance above $\eta u/4$.
+
+For uniform signs $X$, $f(X)=\operatorname{dist}(X,C)$
+changes by at most one under a bit flip. On exposing each bit the
+conditional mean increment takes opposite values of magnitude at most
+$1/2$. Its conditional exponential moment is at most
+$\cosh(\lambda/2)\le\exp(\lambda^2/8)$. Iterating and applying Markov's
+inequality at $|\lambda|=4s/u$ bounds either tail at distance $s$
+by $\exp(-2s^2/u)$. If $\E f\ge\eta u/8$, apply the lower tail to $C$.
+Otherwise apply the upper tail to $-C$. Either way
+$|C|/2^u\le\exp(-\eta^2u/32)$. Fix tapes successful on at least two thirds
+of the cube. Summing over messages proves $\Omega(1+\eta^2 m)$ bits,
+using the one-bit test as well.
+
+\paragraph{A private-coin obstruction.}
+Let $t=\lfloor\eta u/8\rfloor$. Inputs within Hamming distance $t$ of
+$y$ force a positive answer, and those within $t$ of $-y$ a negative
+answer, since $2t\lceil r/u\rceil\le h/2$. This embeds the partial
+Gap Hamming matrix $\mathrm{GHD}_t^u$. In a private protocol with $K$
+messages the expected signed answer matrix factors through $K$ columns.
+The first factor gives the probabilities of messages and the second
+gives expected decoder signs. Its rank is at most $K$ and its signs
+must agree on the specified entries. The sign-rank lower bound of
+\citet[Theorem~3]{frick} is $(2-o_t(1))t$, hence the private bit cost
+is $\Omega(1+\log(1+\eta m))$. The one-bit example covers bounded $t$.
+This also applies to deterministic protocols. Public randomness allows
+averaging different factorizations.
+
+\subsection{Arbitrary public masses}
+Take $0<\eta\le1/128$ and set $z_j=2v_j-1$. For a forced query
+write $\sigma=\sgn G(v)$. The total mass of errors is
+\[
+ \tfrac12\sum_j\big[x_j(1-\sigma z_j)+y_j(1+\sigma z_j)\big]
+ = r-|G(v)|<h .
+\]
+In particular $\sum_j|a_j-\sigma c_jz_j|<2h$. Thus any vector
+$p\in[-1,1]^d$ fixed before the query and satisfying
+\begin{equation}\label{eq:probe}
+ \sum_j p_j a_j>2h
+\end{equation}
+allows decoding \emph{all} skills by the sign of $\sum_j p_j c_j z_j$.
+For every forced query this public score has the required strict sign.
+Another consequence is $\sum_j(c_j-|a_j|)<2h$ whenever a forced query
+exists, by $2|G|=|\sum_j a_j z_j|\le\sum_j|a_j|$.
+
+Order the columns by decreasing mass, breaking ties by index. The first
+$m$ must have total greater than $(1-\eta)r$ if any query is forced.
+Indeed the winning row contributes more than this on the support, with
+at most $r$ nonzero counts. Otherwise use a fixed default. Hence the
+first $q\le m$ have mass $n\ge(1-\eta)rq/m$.
+
+\paragraph{Pointwise.}
+Take $q=\lceil16\eta m\rceil$ and draw an index $j$ from the top $q$
+with probability $c_j/n$. Send the majority row in that column, and
+also the index if coins are private. Multiply the majority sign by
+$\sgn z_j$, taking the sign of zero as positive throughout. An error
+on a forced query implies $|\sgn a_j-\sigma z_j|\ge1$. The majority
+row holds at least $c_j/2$ observations. By the error mass formula
+the probability of a mistake is less than $4h/n\le1/(4(1-\eta))<1/3$.
+
+\paragraph{Simultaneous.}
+Use
+\[
+ q=\min\{m,\lceil(128\eta m)^2\rceil\},\qquad
+ b=\left\lceil (32h/n)^2q\right\rceil.
+\]
+Then $h/n\le\eta m/((1-\eta)q)\le1/127$, using $q=m$ or
+$q\ge\max(1,(128\eta m)^2)$ separately. Thus $1\le b\le q$,
+$b=O(1+\eta^2m)$, and $\log(1+q)=O(1+\log(1+\eta m))$.
+Partition the top $q$ into $b$ public groups of size at most
+$\lceil q/b\rceil$. Draw four-wise independent fair signs $Y_j$.
+Orient each group $g$ by the sign $\omega_g$ of $Z_g=\sum_{j\in g}Y_ja_j$.
+Use $p_j=Y_j\omega_g$ inside these groups and zero elsewhere.
+The left side of~\eqref{eq:probe} is $A_*=\sum_g|Z_g|$.
+
+Suppose a forced query exists. For $s_g^2=\sum_{j\in g}a_j^2$ the
+second and fourth moments are $s_g^2$ and at most $3s_g^4$ by expansion.
+As in~\eqref{eq:corr}, $\E|Z_g|\ge s_g/\sqrt3$. Cauchy--Schwarz within
+each group, then between pairs of group sums, yields
+\[
+ \E A_*\ge(n-2h)\sqrt{b/(6q)}>4h,\qquad
+ \E A_*^2\le(\textstyle\sum_g s_g)^2\le3(\E A_*)^2.
+\]
+Indeed $\sum_{j\le q}|a_j|\ge n-2h$ and $\lceil q/b\rceil\le2q/b$.
+By Cauchy--Schwarz on the event $A_*\ge\E A_*/2$, which carries at
+least half the expectation, it has probability at least $1/12$. The
+encoder can test~\eqref{eq:probe} using only the table. With 13 independent
+public trials it succeeds with probability at least $1-(11/12)^{13}>2/3$.
+Send a trial index and $b$ orientation bits. If no trial passes, return
+any trial. Tables with no forced query need no guarantee on the probe.
+
+For a deterministic version, set
+$w=\lceil\log(1+\sum_{i=0}^3\binom qi)\rceil$. Greedily choose $q$
+vectors in $\{0,1\}^w$, each outside all binary sums of at most three
+earlier ones, including the empty sum. At each step fewer than $2^w$
+vectors are forbidden. Any four or fewer vectors are linearly independent.
+Dotting with a uniform binary seed modulo two gives the required signs.
+Searching all $O((1+q)^3)$ seeds and sending a passing seed plus the
+orientation bits gives the deterministic bound. If none passes, no query
+is forced and a default message works.
+
+\paragraph{Joining the ranges.}
+For $1/128\le\alpha\le127/128$, $R$ is bounded. Then
+$D(T_{\rm all})=\Theta(m)$ and $D(T_{\rm one})=\Theta(1)$.
+Section~\ref{sec:upper} and the two cube obstructions match here.
+The logarithmic obstruction also supplies the private pointwise term
+for smaller $\alpha$. This completes the proof of Theorem~\ref{thm:rates}.
+At $r-1\le\delta<r$ the binary answer costs exactly one bit in the
+worst case. A forced query then separates every observation of one
+row from every observation of the other. Send the row of any record
+in the first nonempty column and check whether it is queried.
+
+\section{When storing the margins is optional}\label{sec:blind}
+The previous bounds are conditional. A system that needs only action
+choices could omit the margins themselves. For equal exposures, even
+when successes differ,
+\begin{equation}\label{eq:diff}
+ N(V_1-V_2)=\sum_j (v_j-1)(x_j-y_j).
+\end{equation}
+This follows by subtracting both failure totals from $N$.
+Consequently the signed difference vector is a self-contained record
+for decision purposes. It generally cannot recover the two values.
+
+For an exact width allowing arbitrary success counts, the sum of the
+positive entries and the sum of the absolute negative entries must each
+be at most $N$. Conversely place these two parts in opposite rows and
+fill the rest with successes. Thus the number of possible vectors is
+\begin{equation}\label{eq:archive}
+ \sum_{\substack{p,q\ge0\\p+q\le d}}
+ \binom dp\binom{d-p}q\binom Np\binom Nq.
+\end{equation}
+Choose positive and negative positions, then their strictly increasing
+partial sums in $[N]$. Ranking these choices is lossless for differences.
+It gives an upper bound on the optimal decision cost. A simpler code
+uses $d$ signs and a weak composition of $2N$ including a slack part.
+
+\subsection{The price of unknown column locations}
+For a comparison to Theorem~\ref{thm:rates}, fix equal $N,r$ and
+withhold $c$ and the observed support. The dictionary remains agreed.
+Define
+\[
+ E(d,t)=d\log(1+t/d)+t\log(1+d/t),\quad
+ u=T_{\rm one},\quad w=\frac{k}{\max(1,\alpha^2u^2)},
+\]
+\[
+ L(d,u,w)=d\log(1+u/d)+u\log(1+\min(d/u,w)).
+\]
+Here $w\ge1$. Relative to the conditional cost the extra term can
+reflect which types have appeared. For instance, with $r=1$,
+$k\ge2$ and $\delta<1$, a public simultaneous record costs order
+$\log d$ bits without $c$ and one bit given $c$ in the worst case.
+Withholding the counts enlarges the input family of a single code.
+
+\begin{theorem}\label{thm:blind}
+In the nontrivial cases of Theorem~\ref{thm:rates}, with $c$ unavailable
+and $d\ge3$, the following are the costs up to constant factors for
+$k\ge2$.
+\[
+\begin{array}{ll}
+\text{All, deterministic or either coin model}
+ &\min\{dA,\log d+\eta E(d,T_{\rm all})\},\\
+\text{One, public}
+ &\min\{dA,L(d,u,w)\},\\
+\text{One, private}
+ &\min\{dA,L(d,u,w)\}+\log\log(d+2).
+\end{array}
+\]
+For $k=1$ both public costs are of order $\min(d,r,R)$.
+Deterministic and private costs additionally have a $\log\log(d+2)$
+term. For $d=2$ one bit still suffices and is sometimes necessary.
+\end{theorem}
+
+The sparse lower bound uses two different sets of addresses. A single
+query can choose the first row's exclusive addresses from one input and
+the second row's from another. For pointwise guarantees, the query reads
+individual address digits through signed tests instead. The proof is in
+Appendix~\ref{app:blind}.
+
+
+\section{Finite checks and an executable task}\label{sec:checks}
+\subsection{Finite counts and a lower bound}
+Two independent ways of computing the exact message count agreed on
+20 small instances, at all 99 distinct thresholds within their respective
+instances (including zero). The first enumerates feasible rows and colors
+the conflict graph by branch and bound. The second deals out individual
+failure tokens, computes rational scores, and covers the tables by
+compatible response rules. We checked 44,013 decoded actions. For
+$c=(3,3,3,3)$ and $(N,s)=(8,2)$, the counts for $k=1,2$ fall from
+$14,20$ at zero tolerance to $6,8$ at $\varepsilon=1/8$. The six
+unit columns with $(N,s)=(3,0)$ need all 20 messages for $k=1$ at
+zero tolerance.
+
+Here is a finite counterpart to the lower bound that avoids asymptotic
+constants and entropy. Its inequality can be checked directly against
+budgets. Use $a$ for a word length and $b_0$ for an integer base.
+
+\begin{proposition}\label{prop:finite}
+Let $a,t,h,p,q,b_0$ be positive integers, $2\le q\le b_0^p$, and assume
+\begin{align*}
+ 8(t-1)&\le a,\qquad 3t+p-1\le k,\qquad \delta<ht,\\
+ 2haq+h[b_0(q-1)+2tq]&\le r.
+\end{align*}
+For some public margins on at most $2a+2[p(b_0-1)+2t]+1$ types,
+every deterministic $B$-bit record for binary queries satisfies
+$q^a\le 2^{4B}$.
+\end{proposition}
+\begin{proof}
+Use~\eqref{eq:pair} with $a$ variables, scale $h$, $P=q$ and digits
+$z_i\in\{0,\dots,q-1\}$. For two words differing on at least $t$
+positions, pick $t$ differences oriented towards the first. The two
+signals in units of $h$ are even integers separated by at least $2t$.
+Their midpoint has magnitude below $2tq$. Use pairs of pure columns to
+subtract the midpoint, with $2t$ pairs of weight $hq$ of which at most $2t-1$
+are used, and the truncated base-$b_0$ construction of
+Section~\ref{sec:lower} for the remainder up to $q-1$ in units of $h$.
+The latter needs at most $p(b_0-1)$ pairs of total weight at most
+$hb_0(q-1)$ per row. One padding type equalizes each row to $r$.
+The gaps after cancellation have opposite signs and magnitude at least
+$ht$. Thus every message class lies in a ball of radius $t-1$ around
+any of its members.
+
+Give each match with a center weight $L=8q$ and each mismatch weight
+one, multiplying over positions. Each word in the ball has weight at
+least $L^{a+1-t}$, and the sum over all words is $(L+q-1)^a$.
+Hence $q^a L^{a+1-t}\le2^B(L+q-1)^a$.
+Use $a+1-t\ge7a/8$, $L+q-1\le9q$ and $9^8q^2\le(8q)^7$ to obtain
+the claim.
+\end{proof}
+
+\subsection{A parser that can retry}
+The agent commits to one of two sources before reading a date string.
+The old parser accepts ISO dates. A failed string reveals a delimiter
+and the position of the year, giving 12 types. The fallback splits the
+string according to an enabled format and constructs a calendar date.
+Success requires equality with the target date. The implementation runs
+both parsers. The skills are supplied, with no model training.
+
+Four synthetic populations distribute the differences between sources
+across many formats, hide them behind common frequent formats, concentrate
+them on two frequent formats, or also shift the old success rates.
+For each population, 32 seeds (100--131) give paired histories of 64
+and 512 attempts per source, using the shorter history as a prefix.
+Draws are independent within each source. Empirical success counts can
+differ between sources, as allowed by~\eqref{eq:regret}. These trials
+test codecs outside the equal-failure restriction of our rate theorems.
+We extract types from the strings. The encoder receives counts and, for sampling, a separate
+pseudorandom stream. It receives no generator probabilities, new
+skills or future outcomes.
+Each history is encoded before generating the queries.
+
+We evaluate all 299 binary skills with support at most three, including
+the empty skill. For each population and seed we also test one fresh triple,
+shared across lengths, with independent probabilities uniform on $\{1/4,1/2,3/4\}$. The deployment test uses
+disjoint years from the histories and covers all 64 equally likely slots
+of each source distribution, crossing with four availability slots for
+the fractional query. Outcomes for a fixed query are shared across
+methods. Each decision gets only its chosen source, with no switching.
+This gives exact deployment averages for these finite distributions.
+Uncertainty from sampling the histories remains.
+
+\paragraph{Methods.}
+The public fields store the two success counts and a rank for the
+column totals. The exact conditional code ranks feasible first rows by
+suffix counts. A direct baseline ranks the two rows separately with
+their successes. At 12, 24, 36 and 48 extra bits we compare adaptive
+and fixed bins, frequent columns, frequent cells, large absolute
+differences, sampling within each column and a sign control. We charge
+for privately chosen indices and pad to the agreed budget. Every capped
+method uses the exact conditional rank whenever it fits. This happens
+for 8 of 128 histories at 64 attempts and 24 bits, and for none at 512
+attempts even with 48 bits.
+
+The adaptive encoder starts with one bin per column. Among increments
+that fit the product of alphabet sizes, it increments the bin count
+of the column with largest range size per bin. It divides each range
+as evenly as possible. The decoder uses the midpoint of the feasible
+score interval from Section~\ref{sec:upper}, with the observed row totals
+and success offset. The margins-only rule uses the same calculation
+without any splits. Estimated ties choose the first source. Public and
+additional fields are packed together before rounding to bytes.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}rlrrrr@{}}
+\toprule
+$N$ & Record & Bytes & Regret (pp) & Binary (\%) & Fractional (\%)\\
+\midrule
+64 & Margins & 8.00 & $4.1829\pm0.1234$ & 43.3043 & 35.6079\\
+   & Margins + 24 bits & 11.00 & $0.0614\pm0.0048$ & 47.6950 & 38.1165\\
+   & Exact table rank & 11.78 & 0 & 47.7439 & 38.0310\\
+\addlinespace
+512 & Margins & 13.00 & $4.5120\pm0.0433$ & 43.6250 & 36.3159\\
+    & Margins + 24 bits & 16.00 & $0.0546\pm0.0053$ & 48.3436 & 38.7268\\
+    & Exact table rank & 20.26 & 0 & 48.3892 & 38.8245\\
+\bottomrule
+\end{tabular}
+\caption{Mean serialized length, binary empirical regret in percentage
+points (pp) and two deployment success rates. The 24 extra bits use
+adaptive bins. Each exposure has 128 histories and 38,272 binary choices.
+The standard errors combine within-population variances of the history
+means with equal population weights.}\label{tab:parse}
+\end{table}
+
+\paragraph{Small averages can hide wrong decisions.}
+The binary population oracle succeeds on 48.4061\% of cases. At 512
+attempts the extra loss in deployment from using bins in place of
+the full table is $0.0456\pm0.0093$ pp (paired mean and standard error).
+Only 15 of 128 archives incur zero empirical regret across the binary
+census. There are 1,773 strictly suboptimal decisions. For example, in
+the shared population, seed 102, query 179 enables types 2, 3 and 4
+(zero-based). The table gives 257 versus 284 historical successes.
+The interval rule ties and selects the first source, losing $27/512$
+or 5.2734 pp. It returns 30 correct dates instead of 38 in 64 deployment
+slots. Conversely, on the fractional queries at 64 attempts the bins
+outperform replay by $0.0854\pm0.0774$ pp in deployment. Approximating
+a noisy historical estimate can change either correct or incorrect choices.
+
+At the same 24-bit budget and 512 attempts, saving frequent columns
+exactly loses 0.1010 and 0.0023 pp on the concentrated and offset
+populations, beating the bins at 0.1316 and 0.0060. On the spread and
+shared populations the order reverses, with losses of 3.0142 and 2.1033
+against 0.0173 and 0.0633. Ignoring the row constraint after binning
+gives the same measured means as enforcing it at this budget and size.
+The accompanying results give all budgets and methods.
+
+\paragraph{Changing what must be retained.}
+The direct full rows take 11.85 and 20.01 bytes on average. After the
+initial comparison we added a decision-only control using~\eqref{eq:archive}.
+It needs 65 and 101 bits, hence 9 and 13 bytes, respectively.
+The simpler sign and composition code takes 69 and 104 bits, the same
+physical lengths. Both recover all differences and reproduce full replay
+including ties in all 76,800 cases. Each uses fewer bytes than margins
+plus 24 bits. If the margins are required for other purposes this saving
+does not apply. These are implemented widths, with no optimality claim.
+
+On one development history with 512 attempts per source, median time
+across seven runs for direct compressed rows, signs and magnitudes,
+and 24-bit bins with margins was 23.28, 23.19 and 25.14 ms, respectively
+(one CPU process, Intel Core i9-13900HX). This includes parsing,
+counting, encoding, decoding, 299 decisions and 19,136 chosen-source
+executions, with 3,856 retries for each exact method and 3,792 for bins.
+It excludes fixture generation, file I/O and audit. Timing varies with
+system load. We see no clear end-to-end speed advantage.
+
+
+\paragraph{A fixed total budget.}
+An exploratory follow-up reuses the same histories and tests. It charges
+for every retained field except the shared dictionary, exposure and
+protocol settings. Include the success difference as the first coordinate
+of a zero-sum vector $a'$ of length $D=d+1$. To use denominator $l$,
+round $la'/N$ down and then round up the entries with largest remainders
+until the sum returns to zero. Break ties by index. This uses standard
+type lattice rounding \citep[Proposition~2]{reznik}, applied to signed
+counts. If $t$ entries round up, the remainders sum to $t$ and the
+largest $t$ have sum at least $t^2/D$. The positive and negative
+rounding errors thus each have mass at most
+\[
+ t(1-t/D)\le\rho=\lfloor D^2/4\rfloor/D .
+\]
+Consequently every normalized score difference has error at most
+$\rho/l$ by testing the rounded vector on $(1,v)$. The positive and
+negative totals after rounding are each at most $l+\lfloor\rho\rfloor$.
+Drop the first entry, recoverable by summation.
+
+Given a byte budget reserve two bits and let $C$ be the largest integer
+up to $N$ for which the rank~\eqref{eq:archive} with $C$ replacing $N$
+fits the remaining bits. Set $l_0=C-\lfloor\rho\rfloor>0$ in these
+tests. Select the finest fitting denominator among $l_0,2l_0,4l_0,N$,
+capping each at $N$, and send its two-bit index. The first always fits.
+At 512 attempts the exact rank takes 13 bytes. At 12 bytes the adaptive
+code still stores exact differences for all 128 histories. This is
+sample-specific. For historical failure rows $(510,2,0,0)$ and
+$(0,0,511,1)$ padded with eight zeros, the 12-byte code uses
+$l=347$ and stores $(346,1,-346,-1)$ with padding. Repairing the
+first and third types produces a decoded tie and loses $1/512$.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}rrrrrrr@{}}
+\toprule
+$N$ & Bytes & Two rows & Truncate & One scale & Four scales & Exact scale\\
+\midrule
+64  & 8 & 0.09806 & 0.07614 & 0.00796 & 0 & 128\\
+    & 7 & 0.18445 & 0.13126 & 0.03923 & 0.01127 & 92\\
+    & 6 & 0.32567 & 0.34216 & 0.12407 & 0.04801 & 13\\
+\addlinespace
+512 & 12 & 0.01462 & 0.00166 & 0.00035 & 0 & 128\\
+    & 11 & 0.02759 & 0.00614 & 0.00106 & 0.00032 & 82\\
+    & 10 & 0.04360 & 0.01753 & 0.00295 & 0.00134 & 5\\
+\bottomrule
+\end{tabular}
+\caption{Mean empirical regret (pp) on the binary census after removing
+one to three bytes from the fixed exact difference code. The last column
+counts histories out of 128 where four scales used $l=N$.}\label{tab:total}
+\end{table}
+
+Table~\ref{tab:total} compares this code with separate rounding of both
+rows (including successes), truncating scaled failure differences towards
+zero, and the single-scale version with no header. Each control spends the
+full budget using the largest capacity allowed by its representation.
+At 10 bytes and $N=512$, four scales produce 201 strictly wrong decisions
+with a worst loss of $5/512$. A variable-length exact control tags the
+smallest fitting capacity among $N,N/2,N/4,N/8$ in two bits. Its mean
+lengths are 7.76 and 12.23 bytes with maxima 9 and 13. Variable and
+fixed lengths answer different storage questions.
+
+\paragraph{Failure of the model.}
+Give both sources one ISO success in four attempts. The visible failure
+rows for slashes and dots are $(3,0)$ and $(1,2)$. Only one slash date
+has the day and month in a recoverable order. A pooled slash capability
+of $1/4$ predicts $7/16$ versus $5/16$. Moving the one recoverable date
+between sources leaves all those data intact. Executing the fallback
+gives $(2/4,1/4)$ in one case and $(1/4,2/4)$ in the other.
+Even the full visible table then gives the wrong choice in one case.
+
+\section{Scope and reproducibility}
+A short offline message may require an expensive search. The rate
+theorems use equal failure counts and exposures. Appendix~\ref{app:unequal}
+also allows unequal failure counts at common exposure.
+Appendix~\ref{app:pair} compares two guarantees without column totals.
+The parser tests a supplied skill and gives no evidence of improvement
+to a trained agent.
+
+The Lean proofs cover the two-action compatibility criterion, singleton
+matching, the binary mixed-radix bound, Proposition~\ref{prop:finite}
+and selected lemmas. The full rates still rely on written proofs of
+asymptotic and probabilistic steps and an external sign-rank theorem.
+Separate implementations check finite cases. The proof map gives exact
+statements. AI assistants contributed to the arguments, software, checks
+and writing.
+
+\appendix
+\section{Proof with no column totals}\label{app:blind}
+We prove Theorem~\ref{thm:blind}. The sign certificate of
+Section~\ref{sec:upper} works without $c$. Lower bounds at any one
+fixed $c$ remain valid when the decoder is denied $c$. These observations
+supply the binary cap on the upper side and the dense part of the
+lower bounds. We now account for the unknown locations.
+
+\subsection{All queries}
+Put $T=T_{\rm all}$ and $Q=1+\lfloor\delta/k\rfloor$. Round each
+$a_j/Q$ towards zero. The count error on scaling back is at most
+$k(Q-1)\le\delta$. Sending the positive and negative parts with a slack
+coordinate takes at most $\binom{2d+s}{s}$ messages for
+$s=\lfloor2r/Q\rfloor\le2T$. This costs $O(E(d,T))$ bits since
+$\binom{p+q}{p}\le(1+q/p)^p(1+p/q)^q$ for positive integers $p,q$,
+by bounding a binomial probability by one.
+
+\paragraph{An intersection bound.}
+Put $n=\lfloor d/2\rfloor$, reserving two types $i^+,i^-$ per
+$i\in[n]$. Tables putting all $r$ failures of each row at $i^+,i^-$,
+respectively, conflict pairwise. For distinct $i,j$ query $i^+,j^-$.
+Fixing tapes good on at least $2/3$ of these tables gives $\Omega(\log d)$
+bits together with the one-bit bound.
+
+More generally, let $p$-subsets of $[n]$ index tables, and suppose any
+two good tables with one message must intersect on at least $b$ indices,
+$1\le b\le p$. At most $\binom n{p-b}$ such tables share a message,
+by the intersection theorem of \citet[Theorem~3]{rcw}.
+Indeed for each member $S$ take the polynomial
+\[
+ \prod_{i=b}^{p-1}\bigg(\sum_{j\in S}X_j-i\bigg).
+\]
+On the indicators in the class it vanishes except at its own member.
+These functions are independent on the $p$-slice. After multilinear
+reduction, each monomial of degree $i<p-b$ equals the sum of its
+one-variable extensions divided by $p-i$ there. Hence degree $p-b$
+squarefree monomials suffice to span the functions. Fixing tapes as
+above and comparing binomial coefficients gives
+\begin{equation}\label{eq:slice}
+ B\ge\log\binom np-\log\binom n{p-b}+\log(2/3)
+ \ge b\log((n-p+1)/p)+\log(2/3).
+\end{equation}
+
+\paragraph{Small tolerances.}
+Let $\alpha\le1/128$. If $T\ge d$, then $T\log(1+d/T)\le d/\ln2$
+and Theorem~\ref{thm:rates} supplies the lower bound. If $T<32$,
+the pure pair test suffices. Otherwise assume $32\le T\le d$.
+Put $p=\lfloor T/32\rfloor$, $H=\lfloor r/p\rfloor$ and
+$t=\min(\lfloor k/2\rfloor,\lceil p/2\rceil)$. In table $S$ put $H$
+observations at $i^+$ in row one and $i^-$ in row two for each
+$i\in S$. Pad both rows identically at a fixed type. If
+$|S\setminus S'|\ge t$, select $t$ positive types exclusive to $S$
+and $t$ negative ones exclusive to $S'$. The opposite gaps have magnitude
+$Ht\ge r\min(k/(6p),1/4)>\delta$. Apply~\eqref{eq:slice} with
+$b=p-t+1\ge p/2$ and $n/p\ge32/3$. This gives
+$\Omega(T\log(1+d/T))$. In this range $E(d,T)\le2d$.
+
+\paragraph{Larger tolerances.}
+For $\alpha\ge1/128$, $m\le T\le128m$. The target order is
+$\log d+\eta m\log(ed/m)$. For $n\ge4$ choose
+$p=\min(\lfloor k/2\rfloor,r,\lfloor n/4\rfloor)=\Theta(m)$.
+For each $p$-set, distribute the full $r$ observations per row among
+its pairs as evenly as possible, with signs as above. If the intersection
+of two sets has size less than $\eta p/2$, query all exclusive positive
+types of the first and all exclusive negative types of the second.
+This uses at most $2p$ types and loses less than
+$(\eta p/2)\lceil r/p\rceil\le\eta r$ from each extreme gap.
+Apply~\eqref{eq:slice} with $b=\lceil\eta p/2\rceil$.
+Together with the pure pair test this proves the lower bound.
+Bounded $n$ requires only the one-bit test.
+
+For $\eta\ge1/128$ the composition code suffices. Assume now
+$0<\eta<1/128$ and put $P=x/r$. A positive forced answer implies
+$P\cdot(1-v)<\eta$, while a negative one implies $P\cdot v<\eta$.
+Unless the top $m$ entries of $P$ carry more than $1-\eta$ mass, always
+answer negatively. Otherwise partition the universe into
+$b=\min(d,\lfloor1/(32\eta)\rfloor)$ public blocks of nearly equal
+length. Put $s=\lceil32\eta m\rceil$. In block $j$ let $m_j$ be the
+number of top entries and $W_j$ the mass of the heaviest $\min(s,m_j)$
+among them. Some $W_j\ge8\eta$. Indeed otherwise the total top mass is
+at most $\sum_jW_j\max(1,m_j/s)<8\eta(b+m/s)\le1/2$.
+
+Send the block number, the size $l=\min(s,m_j)$, the subset rank and
+its conditional probabilities rounded to a composition of $8l$ units.
+Rounding down and distributing the remaining units to distinct entries
+gives total absolute error at most $1/8$. Before rounding, the conditional
+mean of $v$ is above $7/8$ or below $1/8$ on the respective forced queries.
+Compare the rounded mean to $1/2$. If $s=1$, a type index suffices.
+Else $b\ge1/(64\eta)$ and the maximum block length
+$J=\lceil d/b\rceil$ satisfies $s\le J\le3sd/m$.
+Thus $\log\binom Jl\le s\log(eJ/s)=O(\eta m\log(ed/m))$ by
+monotonicity of $l\log(eJ/l)$. The composition needs $O(l)$ bits
+and the block and size $O(\log d)$. All branches may be padded.
+
+\subsection{One query with public coins}
+\paragraph{Reading addresses.}
+At $\alpha\le1/128$, the first term of $L$ up to the binary cap follows
+from Theorem~\ref{thm:rates}. For $u\ge d$ the second term is at most
+$d/\ln2$, so assume $u\le d$. Now $L\le E(d,u)\le2d$ and the first
+term is $\Theta(u)$. Set
+\[
+ m_0=\max(1,\lfloor u/4096\rfloor),\qquad
+ t=\max(1,\lceil1024\alpha^2m_0^2\rceil),\qquad M=t\lfloor m_0/t\rfloor .
+\]
+These choices give $1\le t\le\min(k,m_0)$ and $M=\Theta(u)$.
+For $m_0=1$ this follows from $\alpha\le1/128$. For larger $m_0$ use
+\[
+ 1024\alpha^2m_0^2\le\min(m_0/4,k/16384).
+\]
+Take the largest power of two $B_0$ at most $\min(d/(2M),k/t)$.
+This minimum is at least one. Since $t\le1025\max(1,\alpha^2u^2)$,
+the address length satisfies $\log B_0\ge\log\min(d/u,w)-O(1)$.
+
+Give each of $M$ positions an independent uniform address in $[B_0]$.
+Use a distinct pair of types for every position and possible address.
+Only the actual address receives $H=\lfloor r/M\rfloor$ observations
+in row one at its positive type and in row two at its negative type.
+Pad identically. For a group of $t$ positions and a particular address
+bit, choose fresh independent fair signs $Y_i$. At each position,
+for \emph{every} possible address select its type of sign $Y_i$ times
+that address's bit in sign notation. The support is $tB_0\le k$.
+Writing $X_i$ for the actual bits, the gap is $HZ$ with
+$Z=\sum_iX_iY_i$ and $\delta/H\le2\alpha M\le\sqrt t/16$.
+Apply the argument of~\eqref{eq:corr} with no lower-digit term.
+The correlation is at least $\sqrt t/12$ and the information per
+group-bit block at least $t/(288\ln2)$. The blocks are independent,
+so summing gives $\Omega(M\log B_0)$ bits. Together with the first
+term this proves the bound even when $B_0=1$. This is an indexing
+argument with Gap Hamming tests \citep{jks}. The decoder needs
+no prior address bits to specify a test.
+
+For $\alpha\ge1/128$ we have $1\le u\le128^2$ and $w\ge k/u$,
+so $L=\Theta(\log(1+k))$ since $k\le d$. Take a single address among
+the largest power of two up to $\min(\lfloor d/2\rfloor,k)$, with all
+$r$ observations at its two pure types. To recover an address bit select
+one type per candidate address according to that bit. The gap has
+magnitude $r$. Each bit therefore yields at least $1-H_2(1/3)$
+bits of information, and the one-bit lower bound covers small $k$.
+
+\paragraph{Rounding.}
+For all tolerances take $s=\min(r,\lceil512u\rceil)$.
+Independently round $sa_j/r$ to adjacent integers $z_j$ of the same
+mean. If $\|z\|_1>96s$, send a failure symbol. This occurs with
+probability at most $1/48$ by Markov's inequality. Before this test,
+$z\cdot v$ has mean $sG(v)/r$ and variance at most $\min(k/4,2s)$,
+using that the variance of each digit is at most both $1/4$ and the
+magnitude of its mean. For $s=r$ there is no error. Otherwise $\alpha>0$
+and the probability of rounding error at least $\alpha s/2$ is at most
+$\min(k/(\alpha^2s^2),8/(\alpha^2s))\le1/64$ by Chebyshev's inequality.
+A composition code for the positive and negative parts costs $O(E(d,u))$,
+sufficient for $d\le u$. For $d>u$ take the cheaper of this and the
+following code of cost $O(u\log(1+w))$, giving $O(L)$.
+
+\paragraph{Hashing.}
+Condition on a capped $z$. If $\alpha u\le1$, then $w=k$.
+Hash types independently and uniformly into $\lceil4608ks\rceil$ public
+buckets. Send signed bucket sums by a composition of total magnitude
+at most $96s$. With probability at least $1-96sk/(4608ks)$ no queried
+type collides with a distinct occupied type, and the requested digits
+are exact. This also covers $\alpha=0$.
+
+If $\alpha u>1$, separate the digits into groups
+$G_H=\{j:H\le|z_j|<2H\}$ for powers of two $H\le96s$.
+Use independent public hashes $h_H$ into
+$b_H=\lceil2^{20}sHw\rceil$ buckets with independent uniform values,
+and independent public fair signs $\sigma_{H,j}$. Send the multiset
+of $(h_H(j),\sigma_{H,j}z_j)$ for $j\in G_H$. Estimate each group's
+contribution by a signed bucket inner product
+\[
+ \sum_i v_i\sigma_{H,i}
+ \sum_{\substack{j\in G_H\\h_H(i)=h_H(j)}}\sigma_{H,j}z_j .
+\]
+
+The decoder evaluates every group for every queried type. The estimate
+is unbiased. The single-group variance bound is standard \citep{lpt}.
+In the squared error only identical and reversed ordered pairs survive
+sign averaging, each with collision probability $1/b_H$.
+Bounding reversed terms by $2|ab|\le a^2+b^2$ gives variance at most
+$2\|v\|_2^2\|z_{G_H}\|_2^2/b_H$. Independent groups and
+$\|z_{G_H}\|_2^2\le2H\|z_{G_H}\|_1$ bound the total by
+\[
+ \frac{4k\|z\|_1}{2^{20}sw}\le\frac{384k}{2^{20}w}
+ =\frac{384}{2^{20}}\alpha^2u^2.
+\]
+Since $s\ge u$, the chance of added error at least $\alpha s/4$
+is at most $3/512<1/48$. All failure probabilities together are below
+$1/3$. Each group has at most $n_H=\lfloor96s/H\rfloor$ entries from
+$2Hb_H$ symbols. The multiset rank including smaller sizes needs
+$\lceil\log\binom{2Hb_H+n_H}{n_H}\rceil=O((s/H)\log(1+wH^3))$
+bits. Summing over the powers of two gives $O(s\log(1+w))$.
+
+\subsection{Private coins}
+For hashing when $d>u$, we reduce public randomness by a finite list
+argument \citep{newman}. Test each capped vector against every support
+in the collision test. For the signed estimate test queries on the
+uniform mesh with $\lceil4000k/\alpha\rceil$ steps, rounding down so
+support cannot increase. Each coefficient of the hashing error as a
+function of $v$ is bounded in magnitude by $192s$. Thus discretization
+adds at most $192\alpha s/4000<\alpha s/8$ to the error. The combined
+bounds $\alpha s(1/2+1/4+1/8)<\alpha s$ preserve every forced sign.
+
+There are at most $(2d+1)^{96s}$ vectors by listing signed units with
+padding, and the mesh has $O(ku)$ levels since $\alpha u>1$ in that
+branch. Thus the total test count $J$ has $\log J=O((s+k)\log(d+1))$.
+On each test a random hash tape fails with probability at most $1/48$.
+The probability that at least a quarter of $\ell$ independent tapes
+fail is at most $2^\ell(1/48)^{\ell/4}$. Therefore some fixed list of
+$\ell=O(1+\log J)$ tapes has bad fraction below $1/4$ on every test.
+The encoder sends a uniform list index, independent of rounding.
+The full failure probability is bounded by $1/4+1/64+1/48<1/3$.
+
+The index costs $O(\log(1+u)+\log(1+k)+\log\log(d+2))$ bits.
+Since $d>u$ and $w\ge k/u$, the first term of $L$ is at least $u$
+and the second at least $u\log(1+k/u)\ge\log(1+k)$. This absorbs
+both ordinary logarithms. When the binary cap is smaller use the
+deterministic certificate. The list argument gives no fast search bound.
+
+For the matching extra term in any private model, let $f_i\in[0,1]^H$
+list the decoder's probabilities of choosing action 1 on singleton $i$
+for each of $H$ messages. The table with the first row concentrated on
+$i$ and the second on $j\ne i$ induces a distribution with mean response
+at least $2/3$ on $f_i$ and at most $1/3$ on $f_j$. Consequently
+$\|f_i-f_j\|_\infty\ge1/3$. Splitting each coordinate into four equal
+intervals gives $d\le4^H$, proving the additional order together with
+the one-bit test.
+
+\subsection{Single types}
+For $k=1$ a forced fractional sign is also forced at its binary endpoint.
+There are at most $b=\min(d,2\lfloor r/(\lfloor\delta\rfloor+1)\rfloor)$
+forced positions. Each independent public random labeling matches all
+their signs with probability at least $2^{-b}$. From a public list of
+$\lceil2^b\ln3\rceil$ labelings send a matching index or a default.
+This succeeds simultaneously with probability at least $2/3$ and costs
+$O(b)$ bits. This is a static retrieval problem \citep{dp}. For a
+deterministic version, at most $(2d+1)^b$ partial labelings occur.
+By a union bound some list of $\lceil2^b(1+b\ln(2d+1))\rceil$ covers
+them all. This adds $O(b+\log\log(d+2))$ bits at most. The fixed-margin
+singleton lower bound and the private separation argument match these
+costs. For $d=2$ the same one-bit rule as in Section~\ref{sec:model}
+applies. This finishes the proof.
+
+
+\section{Allowing unequal historical success counts}\label{app:unequal}
+A worst case that also includes the parser's varying success counts is
+available at common exposure $N$. Keep both success counts and all
+column totals public but maximize the optimal cost over \emph{all} their
+feasible values. Let $0\le\delta=N\varepsilon<N$ and $d\ge2$.
+
+\begin{corollary}\label{cor:unequal}
+For $k\ge2$, Table~\ref{tab:rates} applies for all $d\ge2$ when all
+parameters in it are evaluated with $r=N$. For $k=1$ put
+$T=\min(N,1/\varepsilon)$, using infinity at zero tolerance.
+In every model the binary cost has order $\min(d,T)$ and the
+fractional cost has order $d\log(1+T/d)$.
+\end{corollary}
+\begin{proof}
+Set $\alpha=\delta/N$, $\eta=1-\alpha$ and $m=\min(k,N)$.
+Taking $r_1=r_2=N$ already supplies
+the lower bounds except for fractional singletons and fractional
+skills at $d=2$. The binary cap at $d=2$ is constant. For a binary
+singleton to force opposite actions at different tables requires
+$c_j>\delta$ since its gap in counts varies by at most $2c_j$.
+A common default works elsewhere.
+
+For fractional singletons, sending the first row in bins of width
+$1+\lfloor\delta\rfloor$ gives the desired upper bound, adding the
+known success difference to the estimated gap. For the lower bound
+take $T\ge128$ since otherwise one bit suffices as a lower bound up
+to constants. Define
+\[
+ p=\max(1,\lfloor\min(d,T)/128\rfloor),\qquad
+ H=\lfloor2\delta\rfloor+1,\qquad Q=\lfloor N/(8pH)\rfloor .
+\]
+Here $H\le3N/T$, $p\le T/128$ and $Q\ge\lfloor T/(24p)\rfloor\ge5$.
+Use $p$ pairs of columns each of mass $4HQ$. For independent digits
+$X_i\in\{0,\dots,Q-1\}$ put $z_i=2H(Q+X_i)$. Prescribe $y-x$ as
+$(z_i,-z_i)$ in each pair, except that the first pair is
+$(z_1,2HQ-z_1)$. The differences are even and bounded by the column
+totals, hence give nonnegative integer rows. Their totals are
+$HQ(4p-1)$ and $HQ(4p+1)$, both at most $N$. The success difference
+is $2HQ$. A singleton on the first type of pair $i$ with strength
+$u=Q/(Q+j-1/2)>1/2$, $1\le j<Q$, gives count gap
+$2Hu(j-1/2-X_i)$ of magnitude greater than $\delta$.
+Thus each next bit of a uniform $\lfloor\log Q\rfloor$-bit digit
+is testable given its prefix. The thresholds implement augmented indexing.
+Its one-way lower bound \citep[Lemma~9]{fx} gives
+$\Omega(p\log Q)=\Omega(d\log(1+T/d))$ bits even pointwise.
+This also suffices for $d=2$ at any support bound.
+
+For $k\ge2$, use Section~\ref{sec:upper} with public intercept
+$B_0=s_1-s_2=r_2-r_1$, mass $W=r_1+r_2\le2N$ and exact fallback
+at $l\ge N$. If $W=0$ no information is needed. For the binary cap
+the gap is $a\cdot(v-\one)$, with $\one$ the all-ones vector.
+Discard $v=\one$, include $v=0$ and use normals $\one-v$ with
+weights $-a$. The empty and singleton queries give full span, so
+the same strict tie perturbation and constraint argument apply.
+
+For $\eta<1/128$, if some $r_i\le\delta$ then always choosing that
+action passes. Otherwise $|B_0|<\eta N$. For a forced query write
+$G=N(V_1-V_2)$ and use the sign and $z_j$ of Section~\ref{sec:large}.
+The error mass on the left of the formula there now equals
+\[
+ (W-\sigma(2G-B_0))/2=r_{\rm losing\ row}-|G|<\eta N.
+\]
+Moreover the winning row must supply more than $(1-2\eta)N$
+recovered failures on the support. Thus the first $q$ masses sum to
+$n\ge(1-2\eta)Nq/m$. The two probes work unchanged with $h=\eta N$.
+The pointwise error bound is now $1/(4(1-2\eta))<1/3$. For the
+simultaneous choice $h/n\le1/126$ still gives $b\le q$ and
+$(n-2h)\sqrt{b/(6q)}>4h$. This proves all the claimed upper bounds.
+\end{proof}
+
+\section{A finite singleton comparison}\label{app:pair}
+Return to equal $N,r$ and $d\ge2$. Suppose $c$ is withheld, $k=1$ and
+$\lfloor r/(\lfloor\delta\rfloor+1)\rfloor=1$. A table can force at
+most one positive and one negative position. Every ordered pair of
+distinct positions is possible, by putting all failures of each row
+on its position. Extend any partial prescription to such a pair.
+Binary endpoints suffice, even for fractional skills.
+
+With $H$ messages, give state $i$ the label $S_i\subseteq[H]$ of
+messages on which its singleton chooses action 1. A pair $(i,j)$ can be
+served exactly when $S_i\not\subseteq S_j$. Thus all pairs can be
+served deterministically exactly when $A=\binom H{\lfloor H/2\rfloor}
+\ge d$, the completely separating system of \citet{spencer}. Indeed
+a maximal chain meets an antichain at most once, and a uniformly random
+maximal chain visits each $s$-set with probability $1/\binom Hs\ge1/A$.
+The middle layer attains the bound.
+
+For $H\ge2$, write $d=Aq+e$ with $0\le e<A$. The best worst-case
+public success probabilities are
+\[
+ P_{\rm all}=1-\frac{Aq^2+(2q+1)e-d}{d(d-1)},\qquad
+ P_{\rm one}=(1+P_{\rm all})/2 .
+\]
+The fraction subtracted here is the balanced collision probability for
+$A$ buckets \citep[Theorem~4]{horn}. There are up to $2^H$ possible
+labels, however. We explain why using comparable labels cannot improve
+this probability. This is a finite multiplicity refinement of the
+random chain proof of \citet[Theorem~1]{agg}.
+
+Fix all tapes. Write $n_S$ for the number of occurrences of label $S$,
+and $F=\sum_{S\subseteq T}n_S n_T$ for the number of obstructed pairs,
+including the diagonal. On a uniform maximal chain independently retain
+each visited $s$-set with probability $\binom Hs/A$. Each particular
+set survives with probability $1/A$. Incomparable sets never occur
+together. For $S\subsetneq T$ of sizes $s,t$, the joint probability is
+\[
+ \frac{\binom Hs}{A^2\binom ts}\le\frac1{2A}.
+\]
+Use $\binom ts\ge2$ for $s\ge1$ and $A\ge2$ for $s=0$.
+Let $J$ be the sum of multiplicities retained. Then $\E J=d/A$ and
+$A\E J^2\le F$, counting both orders for distinct retained sets.
+The integer inequality $J^2\ge(2q+1)J-q(q+1)$ yields
+$F\ge Aq^2+(2q+1)e$. The integer step matters. At $H=4,d=9$ it gives
+15, while rounding up $d^2/A$ gives only 14.
+
+Averaging over all distinct ordered pairs, at least $F-d$ pairs fail
+on one or both endpoints. This bounds simultaneous success even after
+randomizing. For pointwise success, average also over which of the two
+endpoints is queried. Assign the middle-layer labels in multiplicities
+$q$ or $q+1$ and uniformly permute the state names. For different
+labels send any separating message. For equal labels choose by a fair
+coin which endpoint to satisfy, possible since the labels are nonempty
+and proper. This attains both bounds for every full pair. For $H=1$,
+one cut serves at most $\lfloor d^2/4\rfloor$ ordered pairs, attained
+by randomizing a balanced cut. Pointwise success is then optimally
+$1/2$, by a fair response and the reversed-pair test.
+
+\clearpage
+\begin{thebibliography}{99}
+\raggedright
+
+\bibitem[Alon(2021)]{alon}
+Noga Alon.
+\href{https://arxiv.org/abs/2103.05998}{Hitting all maximum independent sets}.
+arXiv:2103.05998, 2021.
+
+\bibitem[Alon et~al.(2020)]{agg}
+Noga Alon, Shoni Gilboa, and Shay Gueron.
+\href{https://arxiv.org/abs/1803.07591}{A probabilistic variant of Sperner's
+theorem and of maximal $r$-cover free families}. arXiv:1803.07591v3, 2020.
+
+\bibitem[Andoni et~al.(2023)]{abf}
+Alexandr Andoni, Jaros{\l}aw B{\l}asiok, and Arnold Filtser.
+\href{https://doi.org/10.4230/LIPIcs.ITCS.2023.4}{Communication complexity
+of inner product in symmetric normed spaces}. ITCS, 2023.
+
+\bibitem[Baldi and Vershynin(2019)]{baldi}
+Pierre Baldi and Roman Vershynin.
+\href{https://arxiv.org/abs/1901.00434}{The capacity of feedforward neural
+networks}. arXiv:1901.00434, 2019.
+
+\bibitem[Barreto et~al.(2017)]{sf}
+Andr\'e Barreto, Will Dabney, R\'emi Munos, Jonathan J. Hunt,
+Tom Schaul, Hado van Hasselt, and David Silver.
+\href{https://arxiv.org/abs/1606.05312}{Successor features for transfer
+in reinforcement learning}. NeurIPS, 2017.
+
+\bibitem[Dietzfelbinger and Pagh(2008)]{dp}
+Martin Dietzfelbinger and Rasmus Pagh.
+\href{https://arxiv.org/abs/0803.3693}{Succinct data structures for retrieval
+and approximate membership}. arXiv:0803.3693, 2008.
+
+\bibitem[Feldman and Xiao(2014)]{fx}
+Vitaly Feldman and David Xiao.
+\href{https://proceedings.mlr.press/v35/feldman14b.html}{Sample complexity
+bounds on differentially private learning via communication complexity}.
+COLT, 2014.
+
+\bibitem[Frick et~al.(2026)]{frick}
+Florian Frick, Kaave Hosseini, and Aliaksei Vasileuski.
+\href{https://arxiv.org/abs/2604.01510v2}{A $\mathbb Z_2$-topological
+framework for sign-rank lower bounds}. arXiv:2604.01510v2, 2026.
+
+\bibitem[Grimm et~al.(2021)]{grimm}
+Christopher Grimm, Andr\'e Barreto, Gregory Farquhar, David Silver,
+and Satinder Singh.
+\href{https://arxiv.org/abs/2106.10316}{Proper value equivalence}.
+arXiv:2106.10316, 2021.
+
+\bibitem[Hajiabolhassan and Moazami(2011)]{coverfree}
+Hossein Hajiabolhassan and Farokhlagha Moazami.
+\href{https://arxiv.org/abs/1008.3691v2}{Some new bounds for cover-free
+families through biclique cover}. arXiv:1008.3691v2, 2011.
+
+\bibitem[Horn et~al.(2005)]{horn}
+Rolf T. Horn, A. J. Scott, Jonathan Walgate, Richard Cleve, A. I. Lvovsky,
+and Barry C. Sanders.
+\href{https://arxiv.org/abs/quant-ph/0501021}{Classical and quantum
+fingerprinting with shared randomness and one-sided error}.
+arXiv:quant-ph/0501021, 2005.
+
+\bibitem[Jayram et~al.(2008)]{jks}
+T.~S. Jayram, Ravi Kumar, and D. Sivakumar.
+\href{https://theoryofcomputing.org/articles/v004a006/}{The one-way
+communication complexity of Hamming distance}.
+\emph{Theory of Computing}, 4, 2008.
+
+\bibitem[Jin et~al.(2020)]{jin}
+Chi Jin, Akshay Krishnamurthy, Max Simchowitz, and Tiancheng Yu.
+\href{https://proceedings.mlr.press/v119/jin20d.html}{Reward-free
+exploration for reinforcement learning}. ICML, 2020.
+
+\bibitem[Kane et~al.(2010)]{knw}
+Daniel M. Kane, Jelani Nelson, and David P. Woodruff.
+\href{https://doi.org/10.1137/1.9781611973075.93}{On the exact space
+complexity of sketching and streaming small norms}. SODA, 2010.
+
+\bibitem[Karchmer et~al.(1995)]{kkn}
+Mauricio Karchmer, Eyal Kushilevitz, and Noam Nisan.
+\href{https://doi.org/10.1137/S0895480192238482}{Fractional covers
+and communication complexity}. \emph{SIAM Journal on Discrete
+Mathematics}, 8, 76--92, 1995.
+
+\bibitem[Klenin and Kozachinskiy(2018)]{kk}
+Egor Klenin and Alexander Kozachinskiy.
+\href{https://doi.org/10.4230/LIPIcs.MFCS.2018.7}{One-sided error
+communication complexity of Gap Hamming distance}. MFCS, 2018.
+
+\bibitem[Larsen et~al.(2021)]{lpt}
+Kasper Green Larsen, Rasmus Pagh, and Jakub T\v{e}tek.
+\href{https://proceedings.mlr.press/v139/larsen21a.html}{CountSketches,
+feature hashing and the median of three}. ICML, 2021.
+
+\bibitem[Long and Servedio(2014)]{long}
+Philip M. Long and Rocco A. Servedio.
+\href{https://doi.org/10.1137/120868402}{On the weight of halfspaces over
+Hamming balls}. \emph{SIAM Journal on Discrete Mathematics}, 2014.
+
+\bibitem[Newman(1991)]{newman}
+Ilan Newman.
+\href{https://www.sciencedirect.com/science/article/pii/002001909190157D}{Private
+vs.\ common random bits in communication complexity}.
+\emph{Information Processing Letters}, 1991.
+
+\bibitem[Rakelly et~al.(2021)]{rakelly}
+Kate Rakelly, Abhishek Gupta, Carlos Florensa, and Sergey Levine.
+\href{https://arxiv.org/abs/2106.07278}{Which mutual-information
+representation learning objectives are sufficient for control?}
+arXiv:2106.07278, 2021.
+
+\bibitem[Ray-Chaudhuri and Wilson(1975)]{rcw}
+Dijen K. Ray-Chaudhuri and Richard M. Wilson.
+\href{https://ir.library.osaka-u.ac.jp/repo/ouka/all/7296/}{On
+$t$-designs}. \emph{Osaka Journal of Mathematics}, 12, 737--744, 1975.
+
+\bibitem[Reznik(2011)]{reznik}
+Yuriy A. Reznik.
+\href{https://www.reznik.org/papers/DCC11_quantization_of_distributions.pdf}{An
+algorithm for quantization of discrete probability distributions}.
+Data Compression Conference, 2011.
+
+\bibitem[Spencer(1970)]{spencer}
+Joel Spencer.
+\href{https://www.sciencedirect.com/science/article/pii/S0021980070800382}{Minimal
+completely separating systems}. \emph{Journal of Combinatorial Theory},
+8, 446--447, 1970.
+
+\end{thebibliography}
+\end{document}
