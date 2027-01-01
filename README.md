@@ -1,5 +1,7 @@
 # How Much Failure History Does a New Skill Need?
 
+[简体中文](README.zh.md)
+
 An agent chooses a source before it knows what date string it will get.
 Both sources used to work equally often. One tended to fail on dates with
 slashes, the other on dates with dots. The agent now has a parser for
